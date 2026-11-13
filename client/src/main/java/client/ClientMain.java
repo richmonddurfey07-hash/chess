@@ -81,7 +81,7 @@ public class ClientMain {
                 state = State.SIGNEDIN;
                 return login(params[0],params[1]);
             } catch (ResponseException e) {
-                return e.getMessage();
+                return "Username or password invalid";
             }
         }
         throw new ResponseException(401,"Please provide Username, password, and email");
@@ -113,7 +113,26 @@ public class ClientMain {
     }
 
     private String observeGame(String[] params) {
-        return null;
+        if (state == State.SIGNEDOUT) {
+            return "Please login";
+        }
+        if (params.length >= 1) {
+            try {
+                int gameID = Integer.parseInt(params[0]);
+            } catch (Exception e) {
+                return "Please enter a valid Game ID";
+            }
+            try {
+                if (Integer.parseInt(params[0]) > gamesList.size() || Integer.parseInt(params[0]) < 1) {
+                    return "Game ID does not exist";
+                }
+                int gameID = gamesList.get(Integer.parseInt(params[0]) - 1).gameID();
+            } catch (Exception e) {
+                return "Unable to observe game";
+            }
+            return BoardDrawer.drawWhite();
+        }
+        return "Unable to observe game";
     }
 
     private String joinGame(String[] params) {
@@ -123,11 +142,11 @@ public class ClientMain {
         if(params.length>=2) {
             try {
                 int gameID = Integer.parseInt(params[0]);
-            } catch(ResponseException e){
+            } catch(Exception e){
                 return "Please enter a valid Game ID";
             }
             try {
-                if(Integer.parseInt(params[0])>gamesList.size()){
+                if(Integer.parseInt(params[0])>gamesList.size() || Integer.parseInt(params[0])<1){
                     return "Game ID does not exist";
                 }
                 int gameID = gamesList.get(Integer.parseInt(params[0]) - 1).gameID();
