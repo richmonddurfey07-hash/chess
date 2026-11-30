@@ -1,4 +1,12 @@
 package websocket.messages;
 
-public class LoadGameMessage {
+import chess.ChessGame;
+
+public class LoadGameMessage extends ServerMessage {
+    private final ChessGame game; // Must be named 'game'
+
+    public LoadGameMessage(ChessGame game) {
+        super(ServerMessageType.LOAD_GAME);
+        this.game = game;
+    }
 }
