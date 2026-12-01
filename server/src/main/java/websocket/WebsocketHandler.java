@@ -1,12 +1,15 @@
 package websocket;
 
+import chess.ChessGame;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsMessageContext;
 import jakarta.websocket.Session;
+import model.GameData;
 import websocket.commands.UserGameCommand;
 import dataaccess.*;
 import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 
 import java.io.IOException;
@@ -34,7 +37,7 @@ public class WebSocketHandler {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         switch (command.getCommandType()) {
             case CONNECT -> connect(ctx,command);
-            case LEAVE -> leave(connection);
+            case LEAVE -> leave(ctx,command);
             case MAKE_MOVE -> makeMove();
             case RESIGN -> resign();
         }
@@ -45,40 +48,26 @@ public class WebSocketHandler {
             String authToken = command.getAuthToken();
             Integer gameID = command.getGameID();
             String username = authDAO.getAuth(authToken).username();
+            ChessGame game = gameDAO.getGame(gameID).game();
             connections.add((Session) ctx.session, username, gameID);
+            var loadGame = new LoadGameMessage(game);
+            ctx.session.getRemote().sendString(new Gson().toJson(loadGame));
             var message = String.format("%s joined the game", username);
             var notification = new NotificationMessage(message);
             connections.broadcastAll(gameID, username, notification);
         } catch(DataAccessException e){
             var errorMessage = new ErrorMessage("Error: " + e.getMessage());
-            ctx.session().getBasicRemote().sendText(new Gson().toJson(errorMessage));
+            ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
     }
 
-    /**
-     * Used by both an explicit EXIT and a dropped socket. The name comes from the
-     * recorded ENTER rather than the client, and nothing is announced for a
-     * connection that never entered or has already left.
-     */
+
     private void leave(Connection connection) {
         String visitorName = connections.remove(connection);
         if (visitorName != null) {
             var message = String.format("%s left the shop", visitorName);
-            var notification = new Notification(Notification.Type.DEPARTURE, message);
+            var notification = new NotificationMessage(message);
             connections.broadcastAll(notification);
         }
     }
 
-    @Override
-    public void petRescued(Pet pet) {
-        makeNoise(String.format("%s was rescued and says %s", pet.name(), pet.sound()));
-    }
-
-    @Override
-    public void petAdopted(Pet pet) {
-        makeNoise(String.format("%s was adopted and says %s", pet.name(), pet.sound()));
-    }
-
-    private void makeNoise(String message) {
-        connections.broadcastAll(new Notification(Notification.Type.NOISE, message));
-    }
 }
