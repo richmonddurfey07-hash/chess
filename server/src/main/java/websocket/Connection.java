@@ -5,7 +5,7 @@ import jakarta.websocket.Session;
 import java.io.IOException;
 
 public class Connection {
-    public String username; // Needed to identify the "Root Client"
+    public String username;
     public Session session;
     public Integer gameID;
 
@@ -16,6 +16,6 @@ public class Connection {
     }
 
     public void send(String msg) throws IOException {
-        session.getNegotiatedExtensions().sendString(msg);
+        session.getBasicRemote().sendText(msg);
     }
 }
