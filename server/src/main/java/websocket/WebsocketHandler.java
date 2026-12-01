@@ -43,7 +43,8 @@ public class WebSocketHandler {
         }
     }
 
-    private void connect(WsMessageContext ctx, UserGameCommand command) throws DataAccessException, IOException {
+
+    private void connect(WsMessageContext ctx, UserGameCommand command) throws IOException {
         try {
             String authToken = command.getAuthToken();
             Integer gameID = command.getGameID();
@@ -58,16 +59,29 @@ public class WebSocketHandler {
         } catch(DataAccessException e){
             var errorMessage = new ErrorMessage("Error: " + e.getMessage());
             ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
+        }
     }
 
 
-    private void leave(Connection connection) {
-        String visitorName = connections.remove(connection);
-        if (visitorName != null) {
-            var message = String.format("%s left the shop", visitorName);
-            var notification = new NotificationMessage(message);
-            connections.broadcastAll(notification);
-        }
+    private void leave(WsMessageContext ctx, UserGameCommand command) throws IOException {
+            try {
+                String authToken = command.getAuthToken();
+                Integer gameID = command.getGameID();
+                String username = authDAO.getAuth(authToken).username();
+                GameData gameData = gameDAO.getGame(gameID);
+                if (username.equals(gameData.whiteUsername())) {
+                    gameDAO.updateGame(new GameData(gameID, null, gameData.blackUsername(), gameData.gameName(), gameData.game()));
+                } else if (username.equals(gameData.blackUsername())) {
+                    gameDAO.updateGame(new GameData(gameID, gameData.whiteUsername(), null, gameData.gameName(), gameData.game()));
+                }
+                connections.remove(username);
+                var message = String.format("%s left the game", username);
+                var notification = new NotificationMessage(message);
+                connections.broadcastAll(gameID, username, notification);
+            } catch(DataAccessException | IOException e){
+                var errorMessage = new ErrorMessage("Error: " + e.getMessage());
+                ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
+            }
     }
 
 }
