@@ -38,8 +38,8 @@ public class WebSocketHandler {
         switch (command.getCommandType()) {
             case CONNECT -> connect(ctx,command);
             case LEAVE -> leave(ctx,command);
-            case MAKE_MOVE -> makeMove();
-            case RESIGN -> resign();
+            case MAKE_MOVE -> makeMove(ctx,command);
+            case RESIGN -> resign(ctx,command);
         }
     }
 
@@ -82,6 +82,24 @@ public class WebSocketHandler {
                 var errorMessage = new ErrorMessage("Error: " + e.getMessage());
                 ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
             }
+    }
+
+    private void makeMove(WsMessageContext ctx, UserGameCommand command) throws IOException{
+        try{
+            String authToken = command.getAuthToken();
+            Integer gameID = command.getGameID();
+            String username = authDAO.getAuth(authToken).username();
+            GameData gameData = gameDAO.getGame(gameID);
+            ChessGame game = gameData.game();
+            pieceMoves(game.getBoard(), command.move);
+        } catch(DataAccessException e){
+            var errorMessage = new ErrorMessage("Error: " + e.getMessage());
+            ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
+        }
+    }
+
+    private void resign(WsMessageContext ctx, UserGameCommand command){
+
     }
 
 }
