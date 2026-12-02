@@ -224,4 +224,6 @@ public class ChessGame {
     public ChessBoard getBoard() {return board;}
 
     public boolean isGameOver() { return gameStatus; }
+
+    public void setGameOver(boolean gameOver) { gameStatus = gameOver;}
 }

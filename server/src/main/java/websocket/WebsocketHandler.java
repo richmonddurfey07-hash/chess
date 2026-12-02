@@ -116,16 +116,18 @@ public class WebSocketHandler {
             var moveNote = String.format("%s moved %s", username, command.getMove().toString());
             connections.broadcast(gameID, username, new NotificationMessage(moveNote));
             if (game.isInCheckmate(ChessGame.TeamColor.BLACK)) {
+                game.setGameOver(true);
                 connections.broadcast(gameID, new NotificationMessage("Black is in checkmate!"));
             }
             else if (game.isInCheck(ChessGame.TeamColor.BLACK)) {
                 connections.broadcast(gameID, new NotificationMessage("Black is in check!"));
             }
             if (game.isInCheckmate(ChessGame.TeamColor.WHITE)) {
-                connections.broadcast(gameID, new NotificationMessage("Black is in checkmate!"));
+                game.setGameOver(true);
+                connections.broadcast(gameID, new NotificationMessage("White is in checkmate!"));
             }
             else if (game.isInCheck(ChessGame.TeamColor.WHITE)) {
-                connections.broadcast(gameID, new NotificationMessage("Black is in check!"));
+                connections.broadcast(gameID, new NotificationMessage("White is in check!"));
             }
         } catch (DataAccessException | InvalidMoveException e) {
                 var errorMessage = new ErrorMessage("Error: " + e.getMessage());
@@ -146,6 +148,7 @@ public class WebSocketHandler {
             if (gameData.game().isGameOver()) {
                 throw new DataAccessException("Error: The game is already over");
             }
+            gameData.game().setGameOver(true);
             connections.broadcast(gameID, new NotificationMessage(String.format("%s resigned",username)));
         } catch (DataAccessException e) {
             var errorMessage = new ErrorMessage("Error: " + e.getMessage());
