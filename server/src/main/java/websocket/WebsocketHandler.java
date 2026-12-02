@@ -1,11 +1,14 @@
 package websocket;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsMessageContext;
 import jakarta.websocket.Session;
 import model.GameData;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import dataaccess.*;
 import websocket.messages.ErrorMessage;
@@ -38,7 +41,10 @@ public class WebSocketHandler {
         switch (command.getCommandType()) {
             case CONNECT -> connect(ctx,command);
             case LEAVE -> leave(ctx,command);
-            case MAKE_MOVE -> makeMove(ctx,command);
+            case MAKE_MOVE -> {
+                MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
+                makeMove(ctx,moveCommand);
+            }
             case RESIGN -> resign(ctx,command);
         }
     }
@@ -84,19 +90,37 @@ public class WebSocketHandler {
             }
     }
 
-    private void makeMove(WsMessageContext ctx, UserGameCommand command) throws IOException{
-        try{
+    private void makeMove(WsMessageContext ctx, MakeMoveCommand command) throws IOException, InvalidMoveException {
+            try{
             String authToken = command.getAuthToken();
             Integer gameID = command.getGameID();
             String username = authDAO.getAuth(authToken).username();
             GameData gameData = gameDAO.getGame(gameID);
             ChessGame game = gameData.game();
-            pieceMoves(game.getBoard(), command.move);
+            boolean isWhite = username.equals(gameData.whiteUsername());
+            boolean isBlack = username.equals(gameData.blackUsername());
+            if (!isWhite && !isBlack) {
+                throw new DataAccessException("Error: You are observing and cannot move.");
+            }
+            ChessGame.TeamColor turn = game.getTeamTurn();
+            if ((turn == ChessGame.TeamColor.WHITE && !isWhite) ||
+                    (turn == ChessGame.TeamColor.BLACK && !isBlack)) {
+                throw new DataAccessException("Error: It is not your turn.");
+            }
+
+            if (game.isGameOver()) { // You might need a flag in your ChessGame class
+                throw new DataAccessException("Error: The game is already over.");
+            }
+            game.makeMove(command.getMove());
+            gameDAO.updateGame(new GameData(gameID,gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game));
         } catch(DataAccessException e){
             var errorMessage = new ErrorMessage("Error: " + e.getMessage());
             ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
-        }
+        } catch (InvalidMoveException e) {
+                throw e;
+            }
     }
+
 
     private void resign(WsMessageContext ctx, UserGameCommand command){
 

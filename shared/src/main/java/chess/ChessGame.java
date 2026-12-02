@@ -16,6 +16,7 @@ public class ChessGame {
 
     private ChessBoard board;
     private TeamColor color;
+    private boolean gameStatus;
 
     @Override
     public boolean equals(Object o) {
@@ -35,6 +36,7 @@ public class ChessGame {
         this.board = new ChessBoard();
         this.board.resetBoard();
         this.color = TeamColor.WHITE;
+        this.gameStatus = false;
     }
 
     /**
@@ -189,6 +191,7 @@ public class ChessGame {
      * @return True if the specified team is in checkmate
      */
     public boolean isInCheckmate(TeamColor teamColor) {
+        gameStatus = !isInCheck(teamColor) && findTeam(teamColor, board).isEmpty();
         return isInCheck(teamColor) && findTeam(teamColor, board).isEmpty();
     }
 
@@ -200,6 +203,7 @@ public class ChessGame {
      * @return True if the specified team is in stalemate, otherwise false
      */
     public boolean isInStalemate(TeamColor teamColor) {
+        gameStatus = !isInCheck(teamColor) && findTeam(teamColor, board).isEmpty();
         return !isInCheck(teamColor) && findTeam(teamColor, board).isEmpty();
     }
 
@@ -217,7 +221,7 @@ public class ChessGame {
      *
      * @return the chessboard
      */
-    public ChessBoard getBoard() {
-        return board;
-    }
+    public ChessBoard getBoard() {return board;}
+
+    public boolean isGameOver() { return gameStatus; }
 }
