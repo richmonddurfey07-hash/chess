@@ -20,13 +20,22 @@ public class ConnectionManager {
     }
 
 
-    public void broadcastAll(Integer gameID, String user, ServerMessage message) throws IOException{
+    public void broadcast(Integer gameID, String user, ServerMessage message) throws IOException{
         String json = new Gson().toJson(message);
         for (Connection c : connections.values()) {
             if (c.session.isOpen() && c.gameID.equals(gameID)) {
                 if (!c.username.equals(user)) {
                     c.session.getBasicRemote().sendText(json);
                 }
+            }
+        }
+    }
+
+    public void broadcast(Integer gameID, ServerMessage message) throws IOException {
+        String json = new Gson().toJson(message);
+        for (Connection c : connections.values()) {
+            if (c.session.isOpen() && c.gameID.equals(gameID)) {
+                c.session.getBasicRemote().sendText(json);
             }
         }
     }

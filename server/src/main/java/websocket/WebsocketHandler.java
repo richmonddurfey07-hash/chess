@@ -1,7 +1,6 @@
 package websocket;
 
 import chess.ChessGame;
-import chess.ChessMove;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsConnectContext;
@@ -36,7 +35,7 @@ public class WebSocketHandler {
     }
 
     @Override
-    public void handleMessage(WsMessageContext ctx) throws IOException, DataAccessException {
+    public void handleMessage(WsMessageContext ctx) throws IOException, DataAccessException, InvalidMoveException {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         switch (command.getCommandType()) {
             case CONNECT -> connect(ctx,command);
@@ -61,7 +60,7 @@ public class WebSocketHandler {
             ctx.session.getRemote().sendString(new Gson().toJson(loadGame));
             var message = String.format("%s joined the game", username);
             var notification = new NotificationMessage(message);
-            connections.broadcastAll(gameID, username, notification);
+            connections.broadcast(gameID, username, notification);
         } catch(DataAccessException e){
             var errorMessage = new ErrorMessage("Error: " + e.getMessage());
             ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
@@ -83,7 +82,7 @@ public class WebSocketHandler {
                 connections.remove(username);
                 var message = String.format("%s left the game", username);
                 var notification = new NotificationMessage(message);
-                connections.broadcastAll(gameID, username, notification);
+                connections.broadcast(gameID, username, notification);
             } catch(DataAccessException | IOException e){
                 var errorMessage = new ErrorMessage("Error: " + e.getMessage());
                 ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
@@ -100,29 +99,58 @@ public class WebSocketHandler {
             boolean isWhite = username.equals(gameData.whiteUsername());
             boolean isBlack = username.equals(gameData.blackUsername());
             if (!isWhite && !isBlack) {
-                throw new DataAccessException("Error: You are observing and cannot move.");
+                throw new DataAccessException("Error: You are observing and cannot move");
             }
             ChessGame.TeamColor turn = game.getTeamTurn();
             if ((turn == ChessGame.TeamColor.WHITE && !isWhite) ||
                     (turn == ChessGame.TeamColor.BLACK && !isBlack)) {
-                throw new DataAccessException("Error: It is not your turn.");
+                throw new DataAccessException("Error: It is not your turn");
             }
 
-            if (game.isGameOver()) { // You might need a flag in your ChessGame class
-                throw new DataAccessException("Error: The game is already over.");
+            if (game.isGameOver()) {
+                throw new DataAccessException("Error: The game is already over");
             }
             game.makeMove(command.getMove());
             gameDAO.updateGame(new GameData(gameID,gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game));
-        } catch(DataAccessException e){
-            var errorMessage = new ErrorMessage("Error: " + e.getMessage());
-            ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
-        } catch (InvalidMoveException e) {
-                throw e;
+            connections.broadcast(gameID, new LoadGameMessage(game));
+            var moveNote = String.format("%s moved %s", username, command.getMove().toString());
+            connections.broadcast(gameID, username, new NotificationMessage(moveNote));
+            if (game.isInCheckmate(ChessGame.TeamColor.BLACK)) {
+                connections.broadcast(gameID, new NotificationMessage("Black is in checkmate!"));
+            }
+            else if (game.isInCheck(ChessGame.TeamColor.BLACK)) {
+                connections.broadcast(gameID, new NotificationMessage("Black is in check!"));
+            }
+            if (game.isInCheckmate(ChessGame.TeamColor.WHITE)) {
+                connections.broadcast(gameID, new NotificationMessage("Black is in checkmate!"));
+            }
+            else if (game.isInCheck(ChessGame.TeamColor.WHITE)) {
+                connections.broadcast(gameID, new NotificationMessage("Black is in check!"));
+            }
+        } catch (DataAccessException | InvalidMoveException e) {
+                var errorMessage = new ErrorMessage("Error: " + e.getMessage());
+                ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
             }
     }
 
 
-    private void resign(WsMessageContext ctx, UserGameCommand command){
+    private void resign(WsMessageContext ctx, UserGameCommand command) throws IOException {
+        try {
+            String authToken = command.getAuthToken();
+            Integer gameID = command.getGameID();
+            String username = authDAO.getAuth(authToken).username();
+            GameData gameData = gameDAO.getGame(gameID);
+            if (!username.equals(gameData.whiteUsername())&& !username.equals(gameData.blackUsername())){
+                throw new DataAccessException("Error: You are observing and cannot move");
+            }
+            if (gameData.game().isGameOver()) {
+                throw new DataAccessException("Error: The game is already over");
+            }
+            connections.broadcast(gameID, new NotificationMessage(String.format("%s resigned",username)));
+        } catch (DataAccessException e) {
+            var errorMessage = new ErrorMessage("Error: " + e.getMessage());
+            ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
+        }
 
     }
 
