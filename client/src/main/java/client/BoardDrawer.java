@@ -89,5 +89,7 @@ public class BoardDrawer {
         string.append(RESET_BG_COLOR).append("\n");
     }
 
-    private static void drawPieces()
+    private static void drawPieces(){
+
+    }
 }
