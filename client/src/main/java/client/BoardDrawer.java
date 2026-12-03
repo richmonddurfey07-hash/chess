@@ -1,10 +1,12 @@
 package client;
 
+import chess.ChessBoard;
+
 import static ui.EscapeSequences.*;
 
 public class BoardDrawer {
 
-    public static String drawBlack(){
+    public static String drawBlack(ChessBoard chessBoard){
         StringBuilder string = new StringBuilder();
         drawHeaders("black", string);
         String[] pieces = {"R","N","B","Q","K","B","N","R"};
@@ -54,7 +56,7 @@ public class BoardDrawer {
         }
     }
 
-    public static String drawWhite(){
+    public static String drawWhite(ChessBoard chessBoard){
         StringBuilder string = new StringBuilder();
         String[] pieces = {"R","N","B","Q","K","B","N","R"};
         drawHeaders("white",string);
@@ -86,4 +88,6 @@ public class BoardDrawer {
         }
         string.append(RESET_BG_COLOR).append("\n");
     }
+
+    private static void drawPieces()
 }

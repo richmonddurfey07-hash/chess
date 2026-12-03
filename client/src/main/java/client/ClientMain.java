@@ -5,12 +5,22 @@ import chess.*;
 import model.GameData;
 import model.LoginRequest;
 import exception.ResponseException;
+import websocket.ServerMessageObserver;
+import websocket.WebsocketCommunicator;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
+
 import java.util.*;
 
+import static chess.ChessGame.TeamColor.BLACK;
+import static chess.ChessGame.TeamColor.WHITE;
+import static client.BoardDrawer.*;
 import static ui.EscapeSequences.*;
 
 
-public class ClientMain {
+public class ClientMain implements ServerMessageObserver {
     private State state = State.SIGNEDOUT;
     private ServerFacade server;
     private String authToken;
@@ -19,6 +29,7 @@ public class ClientMain {
     }
     private List<GameData> gamesList = new ArrayList<>();
     private String board;
+    private ChessGame.TeamColor playerColor;
 
     public static void main(String[] args) {
         var serverUrl = "http://localhost:8080";
@@ -155,12 +166,16 @@ public class ClientMain {
                     return "Please choose White or Black";
                 }
                 var games = server.joinGames(gameID, color, authToken);
-                if ("WHITE".equals(color)) {
-                    board = BoardDrawer.drawWhite();
-                } else if ("BLACK".equals(color)) {
-                    board = BoardDrawer.drawBlack();
+                if(color.equals("WHITE")){
+                    playerColor = WHITE;
                 }
-                return board + SET_TEXT_COLOR_BLUE + "You successfully joined the game";
+                else{
+                    playerColor = BLACK;
+                }
+                state = State.GAME;
+                ws = new WebsocketCommunicator(serverUrl, this);
+                ws.connect(authToken, gameID);
+                return "Joining Game";
             } catch (ResponseException e) {
                 return String.format("%s is occupied. Please choose a different color.",params[1].toUpperCase());
             }
@@ -211,6 +226,14 @@ public class ClientMain {
                     - quit
                     """;
         }
+        else if(state == State.GAME){
+            return """
+                     - register <username><password><email>
+                    - login <username><password>
+                    - help
+                    - quit
+                    """;
+        }
         return """
                 - create <Name>
                 - list
@@ -220,4 +243,28 @@ public class ClientMain {
                 """;
     }
 
+    @Override
+    public void notify(ServerMessage message) {
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadMessage = (LoadGameMessage) message;
+                ChessGame game = loadMessage.getGame();
+                if(playerColor==BLACK) {
+                    System.out.println(drawBlack(game.getBoard()));
+                }
+                else{
+                    System.out.println(drawWhite(game.getBoard()));
+                }
+                printPrompt();
+            }
+            case NOTIFICATION -> {
+                NotificationMessage notification = (NotificationMessage) message;
+                System.out.println(notification.getMessage()); // Show info
+            }
+            case ERROR -> {
+                ErrorMessage err = (ErrorMessage) message;
+                System.out.println("Error: " + err.getErrorMessage()); // Show error
+            }
+        }
+    }
 }
