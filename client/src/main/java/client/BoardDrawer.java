@@ -5,6 +5,8 @@ import chess.ChessMove;
 import chess.ChessPosition;
 
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 
 import static chess.ChessGame.TeamColor.BLACK;
 import static chess.ChessGame.TeamColor.WHITE;
@@ -19,17 +21,23 @@ public class BoardDrawer {
         String[] pieces = {"R","N","B","Q","K","B","N","R"};
         for(int i =1; i<=8; i++){
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(" ");
-            for(int j =8; j>=1; j--){
-                ChessPosition square = new ChessPosition(i,j);
-                switch(chessBoard.getPiece(square)){
-                    case ROOK -> drawBoard(chessBoard, string, position,validMoves,"R",square);
-                    case KNIGHT -> drawBoard(chessBoard, string, position,validMoves,"N",square);
-                    case BISHOP -> drawBoard(chessBoard, string, position,validMoves,"B",square);
-                    case QUEEN -> drawBoard(chessBoard, string, position,validMoves,"Q",square);
-                    case KING -> drawBoard(chessBoard, string, position,validMoves,"K",square);
-                    case PAWN -> drawBoard(chessBoard, string, position,validMoves,"P",square);
-                    default -> drawBoard(chessBoard, string, position,validMoves," ",square);
-                };
+            for(int j =8; j>=1; j--) {
+                ChessPosition square = new ChessPosition(i, j);
+                if (chessBoard.getPiece(square) != null) {
+                    switch (chessBoard.getPiece(square).getPieceType()) {
+                        case ROOK -> drawBoard(chessBoard, string, position, validMoves, "R", square);
+                        case KNIGHT -> drawBoard(chessBoard, string, position, validMoves, "N", square);
+                        case BISHOP -> drawBoard(chessBoard, string, position, validMoves, "B", square);
+                        case QUEEN -> drawBoard(chessBoard, string, position, validMoves, "Q", square);
+                        case KING -> drawBoard(chessBoard, string, position, validMoves, "K", square);
+                        case PAWN -> drawBoard(chessBoard, string, position, validMoves, "P", square);
+                        default -> drawBoard(chessBoard, string, position, validMoves, " ", square);
+                    }
+                    ;
+                }
+                else{
+                    drawBoard(chessBoard, string, position, validMoves, " ", square);
+                }
             }
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(i).append(SET_TEXT_COLOR_BLACK).append(" ")
                     .append(RESET_BG_COLOR).append("\n");
@@ -40,10 +48,14 @@ public class BoardDrawer {
     }
 
     private static void drawBoard(ChessBoard chessBoard, StringBuilder string, ChessPosition startPosition, Collection<ChessMove> validMoves, String piece, ChessPosition square) {
+        Set<ChessPosition> endPositions = new HashSet<>();
+        for(ChessMove move : validMoves){
+            endPositions.add(move.getEndPosition());
+        }
         if(startPosition.equals(square)){
             string.append(SET_BG_COLOR_YELLOW);
         }
-        if (validMoves.contains(square)){
+        if (endPositions.contains(square)){
             string.append(SET_BG_COLOR_GREEN);
         }
         else if ((square.getRow()+ square.getColumn())%2==0){
@@ -63,32 +75,28 @@ public class BoardDrawer {
         }
     }
 
-    private static void emptySquares(StringBuilder string, int i, int j) {
-        if ((j+i)%2==0){
-            string.append(SET_BG_COLOR_BLACK).append("   ");
-        }
-        else{
-            string.append(SET_BG_COLOR_WHITE).append("   ");
-        }
-    }
 
     public static String drawWhite(ChessBoard chessBoard, ChessPosition position, Collection<ChessMove> validMoves){
         StringBuilder string = new StringBuilder();
-        String[] pieces = {"R","N","B","Q","K","B","N","R"};
         drawHeaders("white",string);
         for(int i =8; i>=1; i--){
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(" ");
-            for(int j =1; j<=8; j++){
-                ChessPosition square = new ChessPosition(i,j);
-                switch(chessBoard.getPiece(square)){
-                    case ROOK -> drawBoard(chessBoard, string, position,validMoves,"R",square);
-                    case KNIGHT -> drawBoard(chessBoard, string, position,validMoves,"N",square);
-                    case BISHOP -> drawBoard(chessBoard, string, position,validMoves,"B",square);
-                    case QUEEN -> drawBoard(chessBoard, string, position,validMoves,"Q",square);
-                    case KING -> drawBoard(chessBoard, string, position,validMoves,"K",square);
-                    case PAWN -> drawBoard(chessBoard, string, position,validMoves,"P",square);
-                    default -> drawBoard(chessBoard, string, position,validMoves," ",square);
-                };
+            for(int j =1; j<=8; j++) {
+                ChessPosition square = new ChessPosition(i, j);
+                if (chessBoard.getPiece(square) != null) {
+                    switch (chessBoard.getPiece(square).getPieceType()) {
+                        case ROOK -> drawBoard(chessBoard, string, position, validMoves, "R", square);
+                        case KNIGHT -> drawBoard(chessBoard, string, position, validMoves, "N", square);
+                        case BISHOP -> drawBoard(chessBoard, string, position, validMoves, "B", square);
+                        case QUEEN -> drawBoard(chessBoard, string, position, validMoves, "Q", square);
+                        case KING -> drawBoard(chessBoard, string, position, validMoves, "K", square);
+                        case PAWN -> drawBoard(chessBoard, string, position, validMoves, "P", square);
+                        default -> drawBoard(chessBoard, string, position, validMoves, " ", square);
+                    }
+                }
+                else{
+                    drawBoard(chessBoard, string, position, validMoves, " ", square);
+                }
             }
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(" ")
                     .append(RESET_BG_COLOR).append("\n");

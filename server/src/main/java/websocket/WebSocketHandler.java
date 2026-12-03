@@ -28,13 +28,11 @@ public class WebSocketHandler {
         this.gameDAO = gameDAO;
     }
 
-    @Override
     public void handleConnect(WsConnectContext ctx) {
         System.out.println("Websocket connected");
         ctx.enableAutomaticPings();
     }
 
-    @Override
     public void handleMessage(WsMessageContext ctx) throws IOException, DataAccessException, InvalidMoveException {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         switch (command.getCommandType()) {
