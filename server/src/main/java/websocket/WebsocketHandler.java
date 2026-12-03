@@ -54,13 +54,26 @@ public class WebSocketHandler {
             String authToken = command.getAuthToken();
             Integer gameID = command.getGameID();
             String username = authDAO.getAuth(authToken).username();
-            ChessGame game = gameDAO.getGame(gameID).game();
+            GameData gameData = gameDAO.getGame(gameID);
+            ChessGame game = gameData.game();
             connections.add((Session) ctx.session, username, gameID);
             var loadGame = new LoadGameMessage(game);
             ctx.session.getRemote().sendString(new Gson().toJson(loadGame));
-            var message = String.format("%s joined the game", username);
-            var notification = new NotificationMessage(message);
-            connections.broadcast(gameID, username, notification);
+            if(username.equals(gameData.whiteUsername())){
+                var message = String.format("%s joined the game as White", username);
+                var notification = new NotificationMessage(message);
+                connections.broadcast(gameID, username, notification);
+            }
+            else if(username.equals(gameData.blackUsername())){
+                var message = String.format("%s joined the game as Black", username);
+                var notification = new NotificationMessage(message);
+                connections.broadcast(gameID, username, notification);
+            }
+            else{
+            var message = String.format("%s joined the game as Observer", username);
+                var notification = new NotificationMessage(message);
+                connections.broadcast(gameID, username, notification);
+            }
         } catch(DataAccessException e){
             var errorMessage = new ErrorMessage("Error: " + e.getMessage());
             ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
@@ -129,6 +142,7 @@ public class WebSocketHandler {
             else if (game.isInCheck(ChessGame.TeamColor.WHITE)) {
                 connections.broadcast(gameID, new NotificationMessage("White is in check!"));
             }
+            gameDAO.updateGame(new GameData(gameID,gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game));
         } catch (DataAccessException | InvalidMoveException e) {
                 var errorMessage = new ErrorMessage("Error: " + e.getMessage());
                 ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
@@ -149,6 +163,7 @@ public class WebSocketHandler {
                 throw new DataAccessException("Error: The game is already over");
             }
             gameData.game().setGameOver(true);
+            gameDAO.updateGame(new GameData(gameID,gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),gameData.game()));
             connections.broadcast(gameID, new NotificationMessage(String.format("%s resigned",username)));
         } catch (DataAccessException e) {
             var errorMessage = new ErrorMessage("Error: " + e.getMessage());
