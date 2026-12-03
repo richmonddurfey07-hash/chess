@@ -12,6 +12,7 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
+import java.io.IOException;
 import java.util.*;
 
 import static chess.ChessGame.TeamColor.BLACK;
@@ -25,11 +26,14 @@ public class ClientMain implements ServerMessageObserver {
     private ServerFacade server;
     private String authToken;
     public ClientMain(String url) {
+        serverUrl = url;
         server = new ServerFacade(url);
     }
     private List<GameData> gamesList = new ArrayList<>();
     private String board;
     private ChessGame.TeamColor playerColor;
+    private WebsocketCommunicator ws;
+    private String serverUrl;
 
     public static void main(String[] args) {
         var serverUrl = "http://localhost:8080";
@@ -69,20 +73,50 @@ public class ClientMain implements ServerMessageObserver {
             String[] tokens = input.toLowerCase().split(" ");
             String cmd = (tokens.length > 0) ? tokens[0] : "help";
             String[] params = Arrays.copyOfRange(tokens, 1, tokens.length);
-            return switch (cmd) {
-                case "register" -> register(params);
-                case "login" -> login(params);
-                case "create" -> createGame(params);
-                case "list" -> listGames();
-                case "join" -> joinGame(params);
-                case "observe" -> observeGame(params);
-                case "logout" -> logout();
-                case "quit" -> "quit";
-                default -> help();
-            };
+            if(state==State.GAME){
+                return switch(cmd){
+                    case "redraw" -> redrawBoard();
+                    case "leave" -> leaveGame();
+                    case "make_move" -> makeMove(params);
+                    case "resign" -> resign();
+                    case "highlight" -> highlightMoves(params);
+                    default -> help();
+                };
+            }
+            else {
+                return switch (cmd) {
+                    case "register" -> register(params);
+                    case "login" -> login(params);
+                    case "create" -> createGame(params);
+                    case "list" -> listGames();
+                    case "join" -> joinGame(params);
+                    case "observe" -> observeGame(params);
+                    case "logout" -> logout();
+                    case "quit" -> "quit";
+                    default -> help();
+                };
+            }
         } catch (ResponseException ex) {
             return ex.getMessage();
         }
+    }
+
+    private String highlightMoves(String[] params) {
+    }
+
+    private String resign() {
+        return null;
+    }
+
+    private String makeMove(String[] params) {
+        return null;
+    }
+
+    private String leaveGame() {
+        return null;
+    }
+
+    private String redrawBoard() {
     }
 
     public String register(String... params) throws ResponseException {
@@ -138,10 +172,13 @@ public class ClientMain implements ServerMessageObserver {
                     return "Game ID does not exist";
                 }
                 int gameID = gamesList.get(Integer.parseInt(params[0]) - 1).gameID();
+                playerColor = null;
+                state = State.GAME;
+                ws = new WebsocketCommunicator(serverUrl, this);
+                ws.connect(authToken, gameID);
             } catch (Exception e) {
                 return "Unable to observe game";
             }
-            return BoardDrawer.drawWhite();
         }
         return "Unable to observe game";
     }
@@ -178,6 +215,10 @@ public class ClientMain implements ServerMessageObserver {
                 return "Joining Game";
             } catch (ResponseException e) {
                 return String.format("%s is occupied. Please choose a different color.",params[1].toUpperCase());
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
             }
         }
         return "Unable to join game";
