@@ -1,12 +1,16 @@
 package client;
 
 import chess.ChessBoard;
+import chess.ChessMove;
+import chess.ChessPosition;
+
+import java.util.Collection;
 
 import static ui.EscapeSequences.*;
 
 public class BoardDrawer {
 
-    public static String drawBlack(ChessBoard chessBoard){
+    public static String drawBlack(ChessBoard chessBoard, ChessPosition position, Collection<ChessMove> validMoves){
         StringBuilder string = new StringBuilder();
         drawHeaders("black", string);
         String[] pieces = {"R","N","B","Q","K","B","N","R"};
@@ -56,7 +60,7 @@ public class BoardDrawer {
         }
     }
 
-    public static String drawWhite(ChessBoard chessBoard){
+    public static String drawWhite(ChessBoard chessBoard, ChessPosition position, Collection<ChessMove> validMoves){
         StringBuilder string = new StringBuilder();
         String[] pieces = {"R","N","B","Q","K","B","N","R"};
         drawHeaders("white",string);

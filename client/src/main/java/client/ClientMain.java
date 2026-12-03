@@ -107,12 +107,27 @@ public class ClientMain implements ServerMessageObserver {
     }
 
     private String highlightMoves(String[] params) {
+        String[] letters = {"a","b","c","d","e","f","g","h"};
+        ChessPosition startPosition = null;
+        Integer count = 1;
+        String start = params[0];
+        String startColumn = String.valueOf(start.charAt(0)).toLowerCase();
+        Integer startRow = (int) start.charAt(1);
+        for(int i = 0; i<8; i++){
+            if(startColumn.equals(letters[i])){
+                startPosition = new ChessPosition(startRow,count);
+                break;
+            }
+            count++;
+        }
+        Collection<ChessMove> validMoves = currentGame.validMoves(startPosition);
         if (playerColor.equals(BLACK)) {
-            String board = drawBlack(currentGame.getBoard());
+            String board = drawBlack(currentGame.getBoard(),startPosition,validMoves);
         }
         else{
-            String board = drawWhite(currentGame.getBoard());
+            String board = drawWhite(currentGame.getBoard(),startPosition,validMoves);
         }
+        return board;
     }
 
     private String resign() throws IOException {
@@ -127,6 +142,22 @@ public class ClientMain implements ServerMessageObserver {
 
     private String makeMove(String[] params) throws IOException {
         ChessPiece.PieceType promotionPiece = null;
+        if (params.length >= 3) {
+            String p = params[2].toUpperCase();
+            promotionPiece = switch (p) {
+                case "Q" -> ChessPiece.PieceType.QUEEN;
+                case "R" -> ChessPiece.PieceType.ROOK;
+                case "B" -> ChessPiece.PieceType.BISHOP;
+                case "N" -> ChessPiece.PieceType.KNIGHT;
+                default -> null;
+            };
+        }
+        ChessMove move = parseParams(params, promotionPiece);
+        ws.makeMove(authToken, gameID, move);
+        return "Sending Move";
+    }
+
+    private ChessMove parseParams(String[] params, ChessPiece.PieceType promotionPiece) {
         String[] letters = {"a","b","c","d","e","f","g","h"};
         ChessPosition startPosition = null;
         ChessPosition endPosition = null;
@@ -153,19 +184,7 @@ public class ClientMain implements ServerMessageObserver {
             }
             count++;
         }
-        if (params.length >= 3) {
-            String p = params[2].toUpperCase();
-            promotionPiece = switch (p) {
-                case "Q" -> ChessPiece.PieceType.QUEEN;
-                case "R" -> ChessPiece.PieceType.ROOK;
-                case "B" -> ChessPiece.PieceType.BISHOP;
-                case "N" -> ChessPiece.PieceType.KNIGHT;
-                default -> null;
-            };
-        }
-        ChessPiece piece = currentGame.getBoard().getPiece(startPosition);
-        ws.makeMove(authToken, gameID, new ChessMove(startPosition,endPosition,promotionPiece));
-        return "Sending Move";
+        return new ChessMove(startPosition,endPosition,promotionPiece);
     }
 
     private String leaveGame() throws IOException {
