@@ -6,6 +6,9 @@ import chess.ChessPosition;
 
 import java.util.Collection;
 
+import static chess.ChessGame.TeamColor.BLACK;
+import static chess.ChessGame.TeamColor.WHITE;
+import static chess.ChessPiece.PieceType.*;
 import static ui.EscapeSequences.*;
 
 public class BoardDrawer {
@@ -17,7 +20,16 @@ public class BoardDrawer {
         for(int i =1; i<=8; i++){
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(" ");
             for(int j =8; j>=1; j--){
-                drawBoard(string,i,j, pieces);
+                ChessPosition square = new ChessPosition(i,j);
+                switch(chessBoard.getPiece(square)){
+                    case ROOK -> drawBoard(chessBoard, string, position,validMoves,"R",square);
+                    case KNIGHT -> drawBoard(chessBoard, string, position,validMoves,"N",square);
+                    case BISHOP -> drawBoard(chessBoard, string, position,validMoves,"B",square);
+                    case QUEEN -> drawBoard(chessBoard, string, position,validMoves,"Q",square);
+                    case KING -> drawBoard(chessBoard, string, position,validMoves,"K",square);
+                    case PAWN -> drawBoard(chessBoard, string, position,validMoves,"P",square);
+                    default -> drawBoard(chessBoard, string, position,validMoves," ",square);
+                };
             }
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(i).append(SET_TEXT_COLOR_BLACK).append(" ")
                     .append(RESET_BG_COLOR).append("\n");
@@ -27,27 +39,27 @@ public class BoardDrawer {
         return board;
     }
 
-    private static void drawBoard(StringBuilder string, int i, int j, String[] pieces) {
-        if ((j+i)%2==0){
+    private static void drawBoard(ChessBoard chessBoard, StringBuilder string, ChessPosition startPosition, Collection<ChessMove> validMoves, String piece, ChessPosition square) {
+        if(startPosition.equals(square)){
+            string.append(SET_BG_COLOR_YELLOW);
+        }
+        if (validMoves.contains(square)){
+            string.append(SET_BG_COLOR_GREEN);
+        }
+        else if ((square.getRow()+ square.getColumn())%2==0){
             string.append(SET_BG_COLOR_BLACK);
         }
         else{
             string.append(SET_BG_COLOR_WHITE);
         }
-        if (i==1){
-            string.append(SET_TEXT_COLOR_BLUE).append(" ").append(pieces[j-1]).append(" ");
+        if(chessBoard.getPiece(square).getTeamColor()!=null && chessBoard.getPiece(square).getTeamColor()==WHITE) {
+            string.append(SET_TEXT_COLOR_BLUE).append(" ").append(piece).append(" ");
         }
-        else if (i==2){
-            string.append(SET_TEXT_COLOR_BLUE).append(" ").append("P").append(" ");
-        }
-        else if(i==7){
-            string.append(SET_TEXT_COLOR_RED).append(" ").append("P").append(" ");
-        }
-        else if (i==8){
-            string.append(SET_TEXT_COLOR_RED).append(" ").append(pieces[j-1]).append(" ");
+        else if(chessBoard.getPiece(square).getTeamColor()!=null && chessBoard.getPiece(square).getTeamColor()==BLACK){
+            string.append(SET_TEXT_COLOR_RED).append(" ").append(piece).append(" ");
         }
         else{
-            emptySquares(string,i,j);
+            string.append(" ").append(piece).append(" ");
         }
     }
 
@@ -67,7 +79,16 @@ public class BoardDrawer {
         for(int i =8; i>=1; i--){
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(" ");
             for(int j =1; j<=8; j++){
-                drawBoard(string,i,j,pieces);
+                ChessPosition square = new ChessPosition(i,j);
+                switch(chessBoard.getPiece(square)){
+                    case ROOK -> drawBoard(chessBoard, string, position,validMoves,"R",square);
+                    case KNIGHT -> drawBoard(chessBoard, string, position,validMoves,"N",square);
+                    case BISHOP -> drawBoard(chessBoard, string, position,validMoves,"B",square);
+                    case QUEEN -> drawBoard(chessBoard, string, position,validMoves,"Q",square);
+                    case KING -> drawBoard(chessBoard, string, position,validMoves,"K",square);
+                    case PAWN -> drawBoard(chessBoard, string, position,validMoves,"P",square);
+                    default -> drawBoard(chessBoard, string, position,validMoves," ",square);
+                };
             }
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(" ")
                     .append(RESET_BG_COLOR).append("\n");
@@ -91,9 +112,5 @@ public class BoardDrawer {
             }
         }
         string.append(RESET_BG_COLOR).append("\n");
-    }
-
-    private static void drawPieces(){
-
     }
 }

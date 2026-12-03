@@ -138,6 +138,7 @@ public class ClientMain implements ServerMessageObserver {
             ws.resign(authToken, gameID);
             return String.format("%s has resigned", username);
         }
+        return "";
     }
 
     private String makeMove(String[] params) throws IOException {
@@ -195,9 +196,9 @@ public class ClientMain implements ServerMessageObserver {
 
     private String redrawBoard() {
         if(playerColor==BLACK){
-            return drawBlack(currentGame.getBoard());
+            return drawBlack(currentGame.getBoard(),null,null);
         }
-        return drawWhite(currentGame.getBoard());
+        return drawWhite(currentGame.getBoard(),null,null);
     }
 
     public String register(String... params) throws ResponseException {
@@ -375,20 +376,20 @@ public class ClientMain implements ServerMessageObserver {
                 ChessGame game = loadMessage.getGame();
                 currentGame = game;
                 if(playerColor==BLACK) {
-                    System.out.println(drawBlack(game.getBoard()));
+                    System.out.println(drawBlack(game.getBoard(),null,null));
                 }
                 else{
-                    System.out.println(drawWhite(game.getBoard()));
+                    System.out.println(drawWhite(game.getBoard(),null,null));
                 }
                 printPrompt();
             }
             case NOTIFICATION -> {
                 NotificationMessage notification = (NotificationMessage) message;
-                System.out.println(notification.getMessage()); // Show info
+                System.out.println(notification.getMessage());
             }
             case ERROR -> {
                 ErrorMessage err = (ErrorMessage) message;
-                System.out.println("Error: " + err.getErrorMessage()); // Show error
+                System.out.println("Error: " + err.getErrorMessage());
             }
         }
     }
