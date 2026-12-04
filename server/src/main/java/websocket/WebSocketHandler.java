@@ -138,8 +138,7 @@ public class WebSocketHandler {
             game.makeMove(command.getMove());
             gameDAO.updateGame(new GameData(gameID,gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game));
             connections.broadcast(gameID, new LoadGameMessage(game));
-            String[] positions = command.getParameters();
-            var moveNote = String.format("%s moved %s %s", username, positions[0],positions[1]);
+            var moveNote = String.format("%s moved %s", username, command.getMove());
             connections.broadcast(gameID, username, new NotificationMessage(moveNote));
             if (game.isInCheckmate(ChessGame.TeamColor.BLACK)) {
                 game.setGameOver(true);
