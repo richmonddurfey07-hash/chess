@@ -49,14 +49,15 @@ public class BoardDrawer {
 
     private static void drawBoard(ChessBoard chessBoard, StringBuilder string, ChessPosition startPosition, Collection<ChessMove> validMoves, String piece, ChessPosition square) {
         Set<ChessPosition> endPositions = new HashSet<>();
-        for(ChessMove move : validMoves){
-            endPositions.add(move.getEndPosition());
-        }
-        if(startPosition.equals(square)){
-            string.append(SET_BG_COLOR_YELLOW);
-        }
-        else if(endPositions.contains(square)){
-            string.append(SET_BG_COLOR_GREEN);
+        if(validMoves!=null) {
+            for (ChessMove move : validMoves) {
+                endPositions.add(move.getEndPosition());
+            }
+            if (startPosition.equals(square)) {
+                string.append(SET_BG_COLOR_YELLOW);
+            } else if (endPositions.contains(square)) {
+                string.append(SET_BG_COLOR_GREEN);
+            }
         }
         else {
             if ((square.getRow() + square.getColumn()) % 2 == 0) {

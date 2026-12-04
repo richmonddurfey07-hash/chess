@@ -5,7 +5,7 @@ import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsMessageContext;
-import jakarta.websocket.Session;
+import org.eclipse.jetty.websocket.api.Session;
 import model.GameData;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
@@ -36,6 +36,7 @@ public class WebSocketHandler {
     public void handleMessage(WsMessageContext ctx) throws IOException, DataAccessException, InvalidMoveException {
         try {
             UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+            System.out.println("DEBUG: Command GameID is " + command.getGameID());
             switch (command.getCommandType()) {
                 case CONNECT -> connect(ctx, command);
                 case LEAVE -> leave(ctx, command);
@@ -58,8 +59,12 @@ public class WebSocketHandler {
             Integer gameID = command.getGameID();
             String username = authDAO.getAuth(authToken).username();
             GameData gameData = gameDAO.getGame(gameID);
+            if (gameData == null) {
+                ctx.session.getRemote().sendString(new Gson().toJson(new ErrorMessage("Error: Game not found")));
+                return;
+            }
             ChessGame game = gameData.game();
-            connections.add((Session) ctx.session, username, gameID);
+            connections.add(ctx.session, username, gameID);
             var loadGame = new LoadGameMessage(game);
             ctx.session.getRemote().sendString(new Gson().toJson(loadGame));
             if(username.equals(gameData.whiteUsername())){

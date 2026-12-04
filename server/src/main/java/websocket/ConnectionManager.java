@@ -1,7 +1,7 @@
 package websocket;
 
 import com.google.gson.Gson;
-import jakarta.websocket.Session;
+import org.eclipse.jetty.websocket.api.Session;
 import websocket.messages.*;
 
 import java.io.IOException;
@@ -26,7 +26,7 @@ public class ConnectionManager {
             if (c.session.isOpen() && c.gameID.equals(gameID)) {
                 if (!c.username.equals(user)) {
                     try{
-                        c.session.getBasicRemote().sendText(json);
+                        c.session.getRemote().sendString(json);
                     } catch (IOException | IllegalStateException e) {
                         connections.remove(c.username);
                     }
@@ -39,7 +39,7 @@ public class ConnectionManager {
         String json = new Gson().toJson(message);
         for (Connection c : connections.values()) {
             if (c.session.isOpen() && c.gameID.equals(gameID)) {
-                c.session.getBasicRemote().sendText(json);
+                c.session.getRemote().sendString(json);
             }
         }
     }

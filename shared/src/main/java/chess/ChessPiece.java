@@ -33,7 +33,6 @@ public class ChessPiece {
     public int hashCode() {
         return Objects.hash(pieceColor, type);
     }
-
     private final ChessGame.TeamColor pieceColor;
     private final PieceType type;
 

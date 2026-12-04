@@ -30,7 +30,6 @@ public class ClientMain implements ServerMessageObserver {
         server = new ServerFacade(url);
     }
     private List<GameData> gamesList = new ArrayList<>();
-    private String board;
     private ChessGame.TeamColor playerColor;
     private WebsocketCommunicator ws;
     private String serverUrl;
@@ -143,6 +142,9 @@ public class ClientMain implements ServerMessageObserver {
     }
 
     private String makeMove(String[] params) throws IOException {
+        if(params.length<2){
+            return "Please make a valid move";
+        }
         ChessPiece.PieceType promotionPiece = null;
         if (params.length >= 3) {
             String p = params[2].toUpperCase();
@@ -163,7 +165,7 @@ public class ClientMain implements ServerMessageObserver {
         String[] letters = {"a","b","c","d","e","f","g","h"};
         ChessPosition startPosition = null;
         ChessPosition endPosition = null;
-        Integer count = 1;
+        int count = 1;
         String start = params[0];
         String startColumn = String.valueOf(start.charAt(0)).toLowerCase();
         Integer startRow = Character.getNumericValue(start.charAt(1));
@@ -177,15 +179,15 @@ public class ClientMain implements ServerMessageObserver {
         }
         String end = params[1];
         String endColumn = String.valueOf(end.charAt(0)).toLowerCase();
-        Integer endRow = (int) end.charAt(1);
+        Integer endRow = Character.getNumericValue(end.charAt(1));
         for(int i = 0; i<8; i++){
-            if(startColumn.equals(letters[i])){
+            if(endColumn.equals(letters[i])){
                 endPosition = new ChessPosition(endRow,count);
-                count = 1;
                 break;
             }
             count++;
         }
+        count = 1;
         return new ChessMove(startPosition,endPosition,promotionPiece);
     }
 
@@ -274,7 +276,7 @@ public class ClientMain implements ServerMessageObserver {
         }
         if(params.length>=2) {
             try {
-                int gameID = Integer.parseInt(params[0]);
+                gameID = Integer.parseInt(params[0]);
             } catch(Exception e){
                 return "Please enter a valid Game ID";
             }
@@ -354,8 +356,8 @@ public class ClientMain implements ServerMessageObserver {
         }
         else if(state == State.GAME){
             return """
-                     - Make Move <start position><end position>
-                    - Highlight Moves <start position>
+                     - make_move <start position><end position>
+                    - highlight <start position>
                     - resign
                     - leave
                     - help
