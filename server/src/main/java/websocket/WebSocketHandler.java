@@ -95,6 +95,9 @@ public class WebSocketHandler {
                 Integer gameID = command.getGameID();
                 String username = authDAO.getAuth(authToken).username();
                 GameData gameData = gameDAO.getGame(gameID);
+                if (gameData == null) {
+                    throw new DataAccessException("Game not found");
+                }
                 if (username.equals(gameData.whiteUsername())) {
                     gameDAO.updateGame(new GameData(gameID, null, gameData.blackUsername(), gameData.gameName(), gameData.game()));
                 } else if (username.equals(gameData.blackUsername())) {
@@ -116,6 +119,9 @@ public class WebSocketHandler {
             Integer gameID = command.getGameID();
             String username = authDAO.getAuth(authToken).username();
             GameData gameData = gameDAO.getGame(gameID);
+            if (gameData == null) {
+                throw new DataAccessException("Game not found");
+            }
             ChessGame game = gameData.game();
             boolean isWhite = username.equals(gameData.whiteUsername());
             boolean isBlack = username.equals(gameData.blackUsername());
@@ -164,6 +170,9 @@ public class WebSocketHandler {
             Integer gameID = command.getGameID();
             String username = authDAO.getAuth(authToken).username();
             GameData gameData = gameDAO.getGame(gameID);
+            if (gameData == null) {
+                throw new DataAccessException("Game not found");
+            }
             if (!username.equals(gameData.whiteUsername())&& !username.equals(gameData.blackUsername())){
                 throw new DataAccessException("Error: You are observing and cannot move");
             }

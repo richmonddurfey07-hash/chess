@@ -10,7 +10,6 @@ import java.util.Set;
 
 import static chess.ChessGame.TeamColor.BLACK;
 import static chess.ChessGame.TeamColor.WHITE;
-import static chess.ChessPiece.PieceType.*;
 import static ui.EscapeSequences.*;
 
 public class BoardDrawer {
@@ -39,7 +38,7 @@ public class BoardDrawer {
                     drawBoard(chessBoard, string, position, validMoves, " ", square);
                 }
             }
-            string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(i).append(SET_TEXT_COLOR_BLACK).append(" ")
+            string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(SET_TEXT_COLOR_BLACK).append(" ")
                     .append(RESET_BG_COLOR).append("\n");
         }
         drawHeaders("black",string);

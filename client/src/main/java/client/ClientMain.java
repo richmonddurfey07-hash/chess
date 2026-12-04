@@ -106,6 +106,9 @@ public class ClientMain implements ServerMessageObserver {
     }
 
     private String highlightMoves(String[] params) {
+        if (params.length < 1 || !validPosition(params[0])) {
+            return "Please enter a valid position, such as e2";
+        }
         String[] letters = {"a","b","c","d","e","f","g","h"};
         String newBoard;
         ChessPosition startPosition = null;
@@ -121,7 +124,7 @@ public class ClientMain implements ServerMessageObserver {
             count++;
         }
         Collection<ChessMove> validMoves = currentGame.validMoves(startPosition);
-        if (playerColor.equals(BLACK)) {
+        if (BLACK.equals(playerColor)) {
             newBoard = drawBlack(currentGame.getBoard(),startPosition,validMoves);
         }
         else{
@@ -141,8 +144,14 @@ public class ClientMain implements ServerMessageObserver {
         return "";
     }
 
+    private boolean validPosition(String position) {
+        return position != null && position.matches("[a-h][1-8]");
+    }
+
     private String makeMove(String[] params) throws IOException {
-        if(params.length<2){
+        if(params.length<2||
+                !validPosition(params[0]) ||
+                !validPosition(params[1])){
             return "Please make a valid move";
         }
         ChessPiece.PieceType promotionPiece = null;
@@ -258,7 +267,7 @@ public class ClientMain implements ServerMessageObserver {
                 if (Integer.parseInt(params[0]) > gamesList.size() || Integer.parseInt(params[0]) < 1) {
                     return "Game ID does not exist";
                 }
-                int gameID = gamesList.get(Integer.parseInt(params[0]) - 1).gameID();
+                gameID = gamesList.get(Integer.parseInt(params[0]) - 1).gameID();
                 playerColor = null;
                 state = State.GAME;
                 ws = new WebsocketCommunicator(serverUrl, this);
