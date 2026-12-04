@@ -34,15 +34,20 @@ public class WebSocketHandler {
     }
 
     public void handleMessage(WsMessageContext ctx) throws IOException, DataAccessException, InvalidMoveException {
-        UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
-        switch (command.getCommandType()) {
-            case CONNECT -> connect(ctx,command);
-            case LEAVE -> leave(ctx,command);
-            case MAKE_MOVE -> {
-                MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
-                makeMove(ctx,moveCommand);
+        try {
+            UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+            switch (command.getCommandType()) {
+                case CONNECT -> connect(ctx, command);
+                case LEAVE -> leave(ctx, command);
+                case MAKE_MOVE -> {
+                    MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
+                    makeMove(ctx, moveCommand);
+                }
+                case RESIGN -> resign(ctx, command);
             }
-            case RESIGN -> resign(ctx,command);
+        } catch(Exception e){
+            var err = new ErrorMessage("Error: " + e.getMessage());
+            ctx.session.getRemote().sendString(new Gson().toJson(err));
         }
     }
 

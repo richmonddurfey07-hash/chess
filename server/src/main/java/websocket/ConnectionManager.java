@@ -25,7 +25,11 @@ public class ConnectionManager {
         for (Connection c : connections.values()) {
             if (c.session.isOpen() && c.gameID.equals(gameID)) {
                 if (!c.username.equals(user)) {
-                    c.session.getBasicRemote().sendText(json);
+                    try{
+                        c.session.getBasicRemote().sendText(json);
+                    } catch (IOException | IllegalStateException e) {
+                        connections.remove(c.username);
+                    }
                 }
             }
         }

@@ -55,20 +55,23 @@ public class BoardDrawer {
         if(startPosition.equals(square)){
             string.append(SET_BG_COLOR_YELLOW);
         }
-        if (endPositions.contains(square)){
+        else if(endPositions.contains(square)){
             string.append(SET_BG_COLOR_GREEN);
         }
-        else if ((square.getRow()+ square.getColumn())%2==0){
-            string.append(SET_BG_COLOR_BLACK);
+        else {
+            if ((square.getRow() + square.getColumn()) % 2 == 0) {
+                string.append(SET_BG_COLOR_BLACK);
+            } else {
+                string.append(SET_BG_COLOR_WHITE);
+            }
         }
-        else{
-            string.append(SET_BG_COLOR_WHITE);
-        }
-        if(chessBoard.getPiece(square).getTeamColor()!=null && chessBoard.getPiece(square).getTeamColor()==WHITE) {
-            string.append(SET_TEXT_COLOR_BLUE).append(" ").append(piece).append(" ");
-        }
-        else if(chessBoard.getPiece(square).getTeamColor()!=null && chessBoard.getPiece(square).getTeamColor()==BLACK){
-            string.append(SET_TEXT_COLOR_RED).append(" ").append(piece).append(" ");
+        if(chessBoard.getPiece(square)!=null){
+            if(chessBoard.getPiece(square).getTeamColor()==WHITE) {
+                string.append(SET_TEXT_COLOR_BLUE).append(" ").append(piece).append(" ");
+            }
+            else if(chessBoard.getPiece(square).getTeamColor()==BLACK){
+                string.append(SET_TEXT_COLOR_RED).append(" ").append(piece).append(" ");
+            }
         }
         else{
             string.append(" ").append(piece).append(" ");

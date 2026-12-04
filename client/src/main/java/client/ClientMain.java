@@ -108,6 +108,7 @@ public class ClientMain implements ServerMessageObserver {
 
     private String highlightMoves(String[] params) {
         String[] letters = {"a","b","c","d","e","f","g","h"};
+        String newBoard;
         ChessPosition startPosition = null;
         Integer count = 1;
         String start = params[0];
@@ -122,19 +123,19 @@ public class ClientMain implements ServerMessageObserver {
         }
         Collection<ChessMove> validMoves = currentGame.validMoves(startPosition);
         if (playerColor.equals(BLACK)) {
-            String board = drawBlack(currentGame.getBoard(),startPosition,validMoves);
+            newBoard = drawBlack(currentGame.getBoard(),startPosition,validMoves);
         }
         else{
-            String board = drawWhite(currentGame.getBoard(),startPosition,validMoves);
+            newBoard = drawWhite(currentGame.getBoard(),startPosition,validMoves);
         }
-        return board;
+        return newBoard;
     }
 
     private String resign() throws IOException {
+        System.out.println("Are you sure you want to resign?");
         Scanner scanner = new Scanner(System.in);
         String line = scanner.nextLine();
-        System.out.println("Are you sure you want to resign?");
-        if(line=="yes") {
+        if(Objects.equals(line, "yes")) {
             ws.resign(authToken, gameID);
             return String.format("%s has resigned", username);
         }
@@ -165,7 +166,7 @@ public class ClientMain implements ServerMessageObserver {
         Integer count = 1;
         String start = params[0];
         String startColumn = String.valueOf(start.charAt(0)).toLowerCase();
-        Integer startRow = (int) start.charAt(1);
+        Integer startRow = Character.getNumericValue(start.charAt(1));
         for(int i = 0; i<8; i++){
             if(startColumn.equals(letters[i])){
                 startPosition = new ChessPosition(startRow,count);
@@ -190,7 +191,7 @@ public class ClientMain implements ServerMessageObserver {
 
     private String leaveGame() throws IOException {
         ws.leave(authToken,gameID);
-        state=State.SIGNEDOUT;
+        state=State.SIGNEDIN;
         return String.format("%s has left the game", username);
     }
 
@@ -353,10 +354,11 @@ public class ClientMain implements ServerMessageObserver {
         }
         else if(state == State.GAME){
             return """
-                     - register <username><password><email>
-                    - login <username><password>
+                     - Make Move <start position><end position>
+                    - Highlight Moves <start position>
+                    - resign
+                    - leave
                     - help
-                    - quit
                     """;
         }
         return """

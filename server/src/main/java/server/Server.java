@@ -7,8 +7,11 @@ import dataaccess.sql.MySQLGameDAO;
 import dataaccess.sql.MySQLUserDAO;
 import io.javalin.*;
 import io.javalin.http.Context;
+import io.javalin.websocket.WsConfig;
 import model.*;
 import service.*;
+import websocket.ConnectionManager;
+import websocket.WebSocketHandler;
 
 import java.lang.reflect.Type;
 import java.util.Map;
@@ -25,6 +28,9 @@ public class Server {
     private final LoginService loginService;
     private final LogoutService logoutService;
     private final GameService gameService;
+    private final ConnectionManager connectionManager = new ConnectionManager();
+    private final WebSocketHandler webSocketHandler;
+
 
     public Server() {
         try{
@@ -57,6 +63,13 @@ public class Server {
         javalin.put("/game", ctx->join(ctx));
 
         javalin.get("/game", ctx->list(ctx));
+
+        webSocketHandler = new WebSocketHandler(authDAO, gameDAO, connectionManager);
+
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler::handleConnect);
+            ws.onMessage(webSocketHandler::handleMessage);
+        });
         // Register your endpoints and exception handlers here.
 
     }
