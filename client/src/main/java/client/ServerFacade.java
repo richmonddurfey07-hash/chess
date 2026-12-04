@@ -85,9 +85,7 @@ public class ServerFacade {
             return client.send(request, BodyHandlers.ofString());
         } catch (ResponseException ex) {
             throw new ResponseException(401,ex.getMessage());
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        } catch (InterruptedException e) {
+        } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
         }
     }

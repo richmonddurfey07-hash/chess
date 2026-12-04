@@ -5,7 +5,6 @@ import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsMessageContext;
-import org.eclipse.jetty.websocket.api.Session;
 import model.GameData;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
@@ -33,10 +32,9 @@ public class WebSocketHandler {
         ctx.enableAutomaticPings();
     }
 
-    public void handleMessage(WsMessageContext ctx) throws IOException, DataAccessException, InvalidMoveException {
+    public void handleMessage(WsMessageContext ctx) throws IOException {
         try {
             UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
-            System.out.println("DEBUG: Command GameID is " + command.getGameID());
             switch (command.getCommandType()) {
                 case CONNECT -> connect(ctx, command);
                 case LEAVE -> leave(ctx, command);
@@ -47,7 +45,7 @@ public class WebSocketHandler {
                 case RESIGN -> resign(ctx, command);
             }
         } catch(Exception e){
-            var err = new ErrorMessage("Error: " + e.getMessage());
+            var err = new ErrorMessage(e.getMessage());
             ctx.session.getRemote().sendString(new Gson().toJson(err));
         }
     }
@@ -60,7 +58,7 @@ public class WebSocketHandler {
             String username = authDAO.getAuth(authToken).username();
             GameData gameData = gameDAO.getGame(gameID);
             if (gameData == null) {
-                ctx.session.getRemote().sendString(new Gson().toJson(new ErrorMessage("Error: Game not found")));
+                ctx.session.getRemote().sendString(new Gson().toJson(new ErrorMessage("Game not found")));
                 return;
             }
             ChessGame game = gameData.game();
@@ -83,7 +81,7 @@ public class WebSocketHandler {
                 connections.broadcast(gameID, username, notification);
             }
         } catch(DataAccessException e){
-            var errorMessage = new ErrorMessage("Error: " + e.getMessage());
+            var errorMessage = new ErrorMessage(e.getMessage());
             ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
         }
     }
@@ -108,7 +106,7 @@ public class WebSocketHandler {
                 var notification = new NotificationMessage(message);
                 connections.broadcast(gameID, username, notification);
             } catch(DataAccessException | IOException e){
-                var errorMessage = new ErrorMessage("Error: " + e.getMessage());
+                var errorMessage = new ErrorMessage(e.getMessage());
                 ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
             }
     }
@@ -126,21 +124,22 @@ public class WebSocketHandler {
             boolean isWhite = username.equals(gameData.whiteUsername());
             boolean isBlack = username.equals(gameData.blackUsername());
             if (!isWhite && !isBlack) {
-                throw new DataAccessException("Error: You are observing and cannot move");
+                throw new DataAccessException("You are observing and cannot move");
             }
             ChessGame.TeamColor turn = game.getTeamTurn();
             if ((turn == ChessGame.TeamColor.WHITE && !isWhite) ||
                     (turn == ChessGame.TeamColor.BLACK && !isBlack)) {
-                throw new DataAccessException("Error: It is not your turn");
+                throw new DataAccessException("It is not your turn");
             }
 
             if (game.isGameOver()) {
-                throw new DataAccessException("Error: The game is already over");
+                throw new DataAccessException("The game is already over");
             }
             game.makeMove(command.getMove());
             gameDAO.updateGame(new GameData(gameID,gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game));
             connections.broadcast(gameID, new LoadGameMessage(game));
-            var moveNote = String.format("%s moved %s", username, command.getMove().toString());
+            String[] positions = command.getParameters();
+            var moveNote = String.format("%s moved %s %s", username, positions[0],positions[1]);
             connections.broadcast(gameID, username, new NotificationMessage(moveNote));
             if (game.isInCheckmate(ChessGame.TeamColor.BLACK)) {
                 game.setGameOver(true);
@@ -158,7 +157,7 @@ public class WebSocketHandler {
             }
             gameDAO.updateGame(new GameData(gameID,gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),game));
         } catch (DataAccessException | InvalidMoveException e) {
-                var errorMessage = new ErrorMessage("Error: " + e.getMessage());
+                var errorMessage = new ErrorMessage(e.getMessage());
                 ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
             }
     }
@@ -174,16 +173,16 @@ public class WebSocketHandler {
                 throw new DataAccessException("Game not found");
             }
             if (!username.equals(gameData.whiteUsername())&& !username.equals(gameData.blackUsername())){
-                throw new DataAccessException("Error: You are observing and cannot move");
+                throw new DataAccessException("You are observing and cannot move");
             }
             if (gameData.game().isGameOver()) {
-                throw new DataAccessException("Error: The game is already over");
+                throw new DataAccessException("The game is already over");
             }
             gameData.game().setGameOver(true);
             gameDAO.updateGame(new GameData(gameID,gameData.whiteUsername(),gameData.blackUsername(),gameData.gameName(),gameData.game()));
             connections.broadcast(gameID, new NotificationMessage(String.format("%s resigned",username)));
         } catch (DataAccessException e) {
-            var errorMessage = new ErrorMessage("Error: " + e.getMessage());
+            var errorMessage = new ErrorMessage(e.getMessage());
             ctx.session.getRemote().sendString(new Gson().toJson(errorMessage));
         }
 

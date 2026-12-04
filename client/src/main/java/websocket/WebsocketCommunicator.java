@@ -42,8 +42,8 @@ public class WebsocketCommunicator extends Endpoint {
         send(new Gson().toJson(command));
     }
 
-    public void makeMove(String authToken, Integer gameID, ChessMove move) throws IOException {
-        var command = new MakeMoveCommand(authToken, gameID, move);
+    public void makeMove(String authToken, Integer gameID, ChessMove move, String[] positions) throws IOException {
+        var command = new MakeMoveCommand(authToken, gameID, move, positions);
         send(new Gson().toJson(command));
     }
 

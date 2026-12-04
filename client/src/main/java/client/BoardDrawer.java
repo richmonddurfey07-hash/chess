@@ -16,6 +16,7 @@ public class BoardDrawer {
 
     public static String drawBlack(ChessBoard chessBoard, ChessPosition position, Collection<ChessMove> validMoves){
         StringBuilder string = new StringBuilder();
+        string.append((char) 10);
         drawHeaders("black", string);
         String[] pieces = {"R","N","B","Q","K","B","N","R"};
         for(int i =1; i<=8; i++){
@@ -38,7 +39,8 @@ public class BoardDrawer {
                     drawBoard(chessBoard, string, position, validMoves, " ", square);
                 }
             }
-            string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(SET_TEXT_COLOR_BLACK).append(" ")
+            string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK)
+                    .append(i).append(SET_TEXT_COLOR_BLACK).append(" ")
                     .append(RESET_BG_COLOR).append("\n");
         }
         drawHeaders("black",string);
@@ -46,8 +48,14 @@ public class BoardDrawer {
         return board;
     }
 
-    private static void drawBoard(ChessBoard chessBoard, StringBuilder string, ChessPosition startPosition, Collection<ChessMove> validMoves, String piece, ChessPosition square) {
+    private static void drawBoard(ChessBoard chessBoard, StringBuilder string, ChessPosition startPosition,
+                                  Collection<ChessMove> validMoves, String piece, ChessPosition square) {
         Set<ChessPosition> endPositions = new HashSet<>();
+        if ((square.getRow() + square.getColumn()) % 2 == 0) {
+            string.append(SET_BG_COLOR_BLACK);
+        } else {
+            string.append(SET_BG_COLOR_WHITE);
+        }
         if(validMoves!=null) {
             for (ChessMove move : validMoves) {
                 endPositions.add(move.getEndPosition());
@@ -56,13 +64,6 @@ public class BoardDrawer {
                 string.append(SET_BG_COLOR_YELLOW);
             } else if (endPositions.contains(square)) {
                 string.append(SET_BG_COLOR_GREEN);
-            }
-        }
-        else {
-            if ((square.getRow() + square.getColumn()) % 2 == 0) {
-                string.append(SET_BG_COLOR_BLACK);
-            } else {
-                string.append(SET_BG_COLOR_WHITE);
             }
         }
         if(chessBoard.getPiece(square)!=null){
@@ -81,6 +82,7 @@ public class BoardDrawer {
 
     public static String drawWhite(ChessBoard chessBoard, ChessPosition position, Collection<ChessMove> validMoves){
         StringBuilder string = new StringBuilder();
+        string.append((char) 10);
         drawHeaders("white",string);
         for(int i =8; i>=1; i--){
             string.append(SET_BG_COLOR_LIGHT_GREY).append(" ").append(SET_TEXT_COLOR_BLACK).append(i).append(" ");

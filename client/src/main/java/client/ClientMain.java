@@ -85,6 +85,14 @@ public class ClientMain implements ServerMessageObserver {
                     default -> help();
                 };
             }
+            else if(state==State.OBSERVER){
+                return switch(cmd){
+                    case "redraw" -> redrawBoard();
+                    case "leave" -> leaveGame();
+                    case "highlight" -> highlightMoves(params);
+                    default -> help();
+                };
+            }
             else {
                 return switch (cmd) {
                     case "register" -> register(params);
@@ -134,12 +142,15 @@ public class ClientMain implements ServerMessageObserver {
     }
 
     private String resign() throws IOException {
-        System.out.println("Are you sure you want to resign?");
-        Scanner scanner = new Scanner(System.in);
-        String line = scanner.nextLine();
-        if(Objects.equals(line, "yes")) {
-            ws.resign(authToken, gameID);
-            return String.format("%s has resigned", username);
+        if (!currentGame.isGameOver()) {
+            System.out.println("Are you sure you want to resign?");
+            Scanner scanner = new Scanner(System.in);
+            String line = scanner.nextLine();
+            if (Objects.equals(line, "yes")) {
+                ws.resign(authToken, gameID);
+                return String.format("%s has resigned", username);
+            }
+            return "";
         }
         return "";
     }
@@ -166,7 +177,7 @@ public class ClientMain implements ServerMessageObserver {
             };
         }
         ChessMove move = parseParams(params, promotionPiece);
-        ws.makeMove(authToken, gameID, move);
+        ws.makeMove(authToken, gameID, move, params);
         return "Sending Move";
     }
 
@@ -269,7 +280,7 @@ public class ClientMain implements ServerMessageObserver {
                 }
                 gameID = gamesList.get(Integer.parseInt(params[0]) - 1).gameID();
                 playerColor = null;
-                state = State.GAME;
+                state = State.OBSERVER;
                 ws = new WebsocketCommunicator(serverUrl, this);
                 ws.connect(authToken, gameID);
             } catch (Exception e) {
@@ -405,5 +416,6 @@ public class ClientMain implements ServerMessageObserver {
                 System.out.println("Error: " + err.getErrorMessage());
             }
         }
+        printPrompt();
     }
 }
