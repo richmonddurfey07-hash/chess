@@ -109,10 +109,10 @@ public class ClientMain implements ServerMessageObserver {
         String[] letters = {"a","b","c","d","e","f","g","h"};
         String newBoard;
         ChessPosition startPosition = null;
-        Integer count = 1;
+        int count = 1;
         String start = params[0];
         String startColumn = String.valueOf(start.charAt(0)).toLowerCase();
-        Integer startRow = (int) start.charAt(1);
+        int startRow = Character.getNumericValue(start.charAt(1));
         for(int i = 0; i<8; i++){
             if(startColumn.equals(letters[i])){
                 startPosition = new ChessPosition(startRow,count);
@@ -250,7 +250,7 @@ public class ClientMain implements ServerMessageObserver {
         }
         if (params.length >= 1) {
             try {
-                int gameID = Integer.parseInt(params[0]);
+                gameID = Integer.parseInt(params[0]);
             } catch (Exception e) {
                 return "Please enter a valid Game ID";
             }
@@ -284,7 +284,7 @@ public class ClientMain implements ServerMessageObserver {
                 if(Integer.parseInt(params[0])>gamesList.size() || Integer.parseInt(params[0])<1){
                     return "Game ID does not exist";
                 }
-                int gameID = gamesList.get(Integer.parseInt(params[0]) - 1).gameID();
+                gameID = gamesList.get(Integer.parseInt(params[0]) - 1).gameID();
                 var color = params[1].toUpperCase();
                 if (!"WHITE".equals(color) && !"BLACK".equals(color)){
                     return "Please choose White or Black";
